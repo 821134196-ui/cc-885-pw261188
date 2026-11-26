@@ -1,0 +1,14 @@
+{
+  "name": "relay-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local multi-egress forwarder simulator with service-aware routing, breaker states and gradual recovery",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>多出口转发实验台</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <div>
+        <h1>多出口转发实验台</h1>
+        <p class="sub">本地模拟 · 按目的服务、出口延迟与近期失败动态选路</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="themeBtn" class="ghost-btn" type="button" aria-label="切换深浅色">◐ <span>主题</span></button>
+      <a class="ghost-btn" href="#method">方法</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="controls" aria-label="情景与策略">
+      <div class="control-group">
+        <div class="control-label">故障情景</div>
+        <div id="scenarioTabs" class="tab-row" role="tablist"></div>
+        <p id="scenarioBlurb" class="control-help"></p>
+      </div>
+
+      <div class="control-group control-grid">
+        <div>
+          <label class="control-label" for="policySel">恢复策略</label>
+          <select id="policySel"></select>
+        </div>
+        <div>
+          <label class="control-label" for="profileSel">选路偏好</label>
+          <select id="profileSel"></select>
+        </div>
+        <div class="control-inline">
+          <label class="switch">
+            <input id="compareChk" type="checkbox" checked />
+            <span>并排对比另一种恢复策略</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-strip" aria-live="polite">
+      <div class="now">
+        <div class="now-head">
+          <span class="now-t">t = <strong id="clock">0</strong> s</span>
+          <span id="globalBadge" class="badge"></span>
+        </div>
+        <div id="nowSummary" class="now-summary"></div>
+      </div>
+      <div class="kpis" id="kpis"></div>
+    </section>
+
+    <section class="panel decision-panel" id="decisionPanel" aria-label="恢复取舍" hidden>
+      <div class="decision-head">
+        <h2 id="decisionTitle"></h2>
+        <span class="decision-clock" id="decisionClock"></span>
+      </div>
+      <p class="decision-lead" id="decisionLead"></p>
+      <div class="decision-grid" id="decisionGrid"></div>
+      <p class="hint" id="decisionHint"></p>
+    </section>
+
+    <section class="panel timeline-panel" aria-label="时间轴">
+      <div class="panel-head">
+        <h2>时间轴</h2>
+        <div class="panel-actions">
+          <button id="playBtn" class="primary-btn" type="button">播放</button>
+          <button id="stepBtn" class="ghost-btn" type="button">下一帧</button>
+          <label class="speed">
+            速度
+            <select id="speedSel">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="timeline-wrap" id="timelineWrap">
+        <div id="timelineChart" class="timeline-chart"></div>
+        <div id="tlTip" class="tl-tip" hidden></div>
+      </div>
+      <div id="timelineLegend" class="legend"></div>
+      <p class="hint">点击时间轴任意位置跳转，悬停查看该秒细节。阴影为物理故障区间；实线为当前策略的每秒送达，灰虚线为另一策略。</p>
+    </section>
+
+    <section class="panel routes-panel" aria-label="连接路径视图">
+      <div class="panel-head">
+        <h2>连接路径</h2>
+        <div class="segmented" id="pathMode" role="group" aria-label="路径视图模式">
+          <button type="button" data-mode="both" class="on">双策略</button>
+          <button type="button" data-mode="current">当前策略</button>
+        </div>
+      </div>
+      <div id="routeCards" class="route-cards"></div>
+    </section>
+
+    <section class="panel matrix-panel" aria-label="服务与出口路径矩阵">
+      <div class="panel-head">
+        <h2>服务 × 出口路径</h2>
+        <p class="panel-note">每格是一条独立路径：延迟估计、失败窗口、熔断与放量各自独立。</p>
+      </div>
+      <div id="pathMatrix" class="matrix"></div>
+    </section>
+
+    <section class="panel compare-panel" aria-label="策略对比">
+      <div class="panel-head">
+        <h2 id="compareTitle">同一情景下的策略对比</h2>
+        <p class="panel-note">两种恢复策略跑完全相同的故障时间线，只有恢复行为不同。</p>
+      </div>
+      <div id="compareChart" class="compare-chart"></div>
+      <div id="compareCards" class="compare-cards"></div>
+      <details class="table-details">
+        <summary>数据表（可访问）</summary>
+        <div id="compareTable"></div>
+      </details>
+    </section>
+
+    <section class="panel events-panel" aria-label="事件记录">
+      <div class="panel-head">
+        <h2>事件记录</h2>
+        <p class="panel-note">熔断、冷却、半开、放量；以及当前的选路理由。</p>
+      </div>
+      <div class="split">
+        <div class="event-col">
+          <h3>本次运行的状态转换</h3>
+          <ol id="eventList" class="event-list"></ol>
+        </div>
+        <div class="event-col">
+          <h3>当前时刻的选路理由</h3>
+          <div id="reasonList" class="reason-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel method-panel" id="method" aria-label="方法与模型">
+      <div class="panel-head"><h2>模型与方法</h2></div>
+      <div class="method-grid" id="methodGrid"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>全部为本机确定性模拟：同一（情景、策略、偏好、种子）必得同一结果。无网络请求。</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
